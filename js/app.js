@@ -4947,7 +4947,7 @@
       var todayISO = dmyToISO(wit.tanggal);
       if (singleEl && !singleEl.value) singleEl.value = todayISO;
       if (startEl && !startEl.value) startEl.value = yyyy + '-' + mm + '-01';
-      var daysInSelMonth = new Date(parseInt(yyyy, 10) || 2026, parseInt(mm, 10) || 11, 0).getDate();
+      var daysInSelMonth = new Date(parseInt(yyyy, 10) || parseInt(wit.yyyy, 10), parseInt(mm, 10) || parseInt(wit.mm, 10), 0).getDate();
       var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
       if (endEl && !endEl.value) endEl.value = yyyy + '-' + mm + '-' + pad2(daysInSelMonth);
 
@@ -4958,6 +4958,11 @@
         var singleDMY = (singleEl && singleEl.value) ? isoToDMY(singleEl.value) : wit.tanggal;
         rangeStartDMY = singleDMY;
         rangeEndDMY = singleDMY;
+        var spSingle = singleDMY.split('/');
+        if (spSingle.length === 3) {
+          mm = spSingle[1];
+          yyyy = spSingle[2];
+        }
       } else if (tab === 'SEMESTERAN') {
         var isSem1 = parseInt(mm, 10) <= 6;
         rangeStartDMY = isSem1 ? ('01/01/' + yyyy) : ('01/07/' + yyyy);
@@ -4973,6 +4978,11 @@
         }
         rangeStartDMY = sDMY;
         rangeEndDMY = eDMY;
+        var spRange = eDMY.split('/');
+        if (spRange.length === 3) {
+          mm = spRange[1];
+          yyyy = spRange[2];
+        }
       }
 
       return {
@@ -5056,11 +5066,11 @@
     }
 
     function computeWorkingDaysInMonth(mmStr, yyyyStr) {
-      var m = parseInt(mmStr, 10) || 11;
-      var y = parseInt(yyyyStr, 10) || 2026;
+      var wit = getClientWITNow();
+      var m = parseInt(mmStr, 10) || parseInt(wit.mm, 10);
+      var y = parseInt(yyyyStr, 10) || parseInt(wit.yyyy, 10);
       var daysInMonth = new Date(y, m, 0).getDate();
       var liburMap = getHariLiburMap();
-      var wit = getClientWITNow();
       var todayNum = parseDMYToNumber(wit.tanggal);
       var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
 
@@ -5214,8 +5224,9 @@
     }
 
     function buildMonthlyAttendanceMatrixModel(activePegs, cfg) {
-      var m = parseInt(cfg.mm, 10) || 11;
-      var y = parseInt(cfg.yyyy, 10) || 2026;
+      var witNow = getClientWITNow();
+      var m = parseInt(cfg.mm, 10) || parseInt(witNow.mm, 10);
+      var y = parseInt(cfg.yyyy, 10) || parseInt(witNow.yyyy, 10);
       var daysInMonth = new Date(y, m, 0).getDate();
       var liburMap = getHariLiburMap();
       var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -7406,10 +7417,6 @@
       var rows = '';
       for (var i = 0; i < list.length; i++) {
         var a = list[i];
-        rows += '<tr class="border-b border-border-subtle text-xs">' +
-          '<td class="py-2 px-3 font-mono text-[11px] text-navy-deep">' + esc(a.timestamp) + '</td>' +
-          '<td class="py-2 px-3 font-semibold">' + esc(a.namaOperator || a.nipOperator) + '</td>' +
-          '<td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-blue-50 text-navy-deep font-mono text-[10px] font-bold">' + esc(a.aksi) + '</span></td>' +
           '<td class="py-2 px-3 text-[11px]">' + esc(a.detail) + '</td>' +
           '</tr>';
       }
@@ -10174,7 +10181,26 @@
       }
     });
 
-    // Inisialisasi NIP tersimpan pada perangkat masing-masing & jalankan jam WIT Live
+    // Inisialisasi NIP tersimpan, periode Rekap bulan/tahun berjalan WIT, & jalankan jam WIT Live
+    (function initDefaultRekapPeriodFilters() {
+      var witInit = getClientWITNow();
+      var blnSel = document.getElementById('rekap-filter-bulan');
+      var thnSel = document.getElementById('rekap-filter-tahun');
+      if (blnSel) blnSel.value = witInit.mm;
+      if (thnSel) {
+        var hasYr = false;
+        for (var yi = 0; yi < thnSel.options.length; yi++) {
+          if (thnSel.options[yi].value === witInit.yyyy) { hasYr = true; break; }
+        }
+        if (!hasYr) {
+          var optY = document.createElement('option');
+          optY.value = witInit.yyyy;
+          optY.textContent = witInit.yyyy;
+          thnSel.appendChild(optY);
+        }
+        thnSel.value = witInit.yyyy;
+      }
+    })();
     applySavedDeviceNIP();
     updateAllWITClocks();
     setInterval(updateAllWITClocks, 1000);
